@@ -5,13 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="TUDUN — comunidade privada, entrada por convite.">
   <title>{% block title %}TUDUN{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
   <link rel="stylesheet" href="{% static 'tudun.css' %}">
 </head>
 <body>
   <a class="skip-link" href="#conteudo">Ir para o conteúdo</a>
   <header class="site-header">
     <div class="shell header-inner">
-      <a class="brand" href="{% url 'communities:home' %}" aria-label="TUDUN, página inicial"><span class="brand-mark" aria-hidden="true">T</span><span>TUDUN</span></a>
+      <a class="brand" href="{% url 'communities:home' %}" aria-label="Tudun, página inicial"><svg viewBox="-4 -18 196 136" aria-hidden="true" focusable="false"><path d="M14,0 V60 A40,40 0 0 0 94,60 V40 A40,40 0 0 1 174,40 V100" fill="none" stroke="#74E03A" stroke-width="29" stroke-linecap="round"/></svg><span>tudun</span></a>
       <nav class="main-nav" aria-label="Navegação principal">
         {% if user.is_authenticated %}
           {% if user.is_superuser %}<a href="{% url 'communities:create' %}">Nova comunidade</a>{% endif %}
