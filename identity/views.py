@@ -9,7 +9,8 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.core import signing
 from django.db import IntegrityError
-from django.shortcuts import redirect, render
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -20,13 +21,59 @@ from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from communities.services import FlowError, accept_invitation, get_invitation_by_token
 
-from .forms import SignUpForm, TokenForm
+from .forms import ProfileForm, SignUpForm, TokenForm
 from .middleware import user_requires_mfa
 from .ratelimit import rate_limit
 from .services import email_is_verified, profile_for, send_verification_email, verify_email_token
 
 
 logger = logging.getLogger("identity.security")
+
+
+def _profile_for(user):
+    profile = getattr(user, "identity_profile", None)
+    if profile is None:
+        from .models import IdentityProfile
+
+        profile = IdentityProfile.objects.create(user=user)
+    return profile
+
+
+@login_required
+def profile_edit(request):
+    profile = _profile_for(request.user)
+    initial = {
+        "bio": profile.bio,
+        "relationship_status": profile.relationship_status,
+    }
+    form = ProfileForm(request.POST or None, request.FILES or None, initial=initial)
+    if request.method == "POST" and form.is_valid():
+        profile.bio = form.cleaned_data["bio"].strip()
+        profile.relationship_status = form.cleaned_data["relationship_status"]
+        avatar = form.cleaned_data.get("avatar")
+        if avatar is not None:
+            profile.avatar_data = avatar["raw"]
+            profile.avatar_content_type = avatar["content_type"]
+            profile.avatar_size = avatar["size"]
+        profile.save()
+        messages.success(request, "Perfil atualizado.")
+        return redirect("identity:profile_edit")
+    return render(request, "identity/profile_edit.html", {"form": form, "profile": profile})
+
+
+@login_required
+def avatar(request, user_id):
+    from django.contrib.auth import get_user_model
+
+    target = get_object_or_404(get_user_model(), pk=user_id)
+    profile = getattr(target, "identity_profile", None)
+    if profile is None or profile.avatar_data is None:
+        from django.http import Http404
+
+        raise Http404("Avatar não encontrado.")
+    response = HttpResponse(bytes(profile.avatar_data), content_type=profile.avatar_content_type)
+    response["Cache-Control"] = "private, max-age=3600"
+    return response
 
 
 class SignInView(LoginView):

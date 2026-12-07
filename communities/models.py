@@ -260,3 +260,47 @@ class PostImage(TimeStampedModel):
         if chunk[:4] == b"RIFF" and chunk[8:12] == b"WEBP":
             return "image/webp"
         return None
+
+
+class EventRSVP(TimeStampedModel):
+    class Status(models.TextChoices):
+        GOING = "going", "Vai"
+        NOT_GOING = "not_going", "Não vai"
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name="rsvps")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="event_rsvps")
+    status = models.CharField("resposta", max_length=12, choices=Status.choices)
+
+    class Meta:
+        verbose_name = "confirmação de presença"
+        verbose_name_plural = "confirmações de presença"
+        unique_together = ("event", "user")
+        ordering = ["created_at"]
+
+    def __str__(self):
+        return f"{self.user} → {self.event} ({self.get_status_display()})"
+
+
+class PostVideo(TimeStampedModel):
+    MAX_BYTES = 50 * 1024 * 1024
+    post = models.OneToOneField(Post, on_delete=models.CASCADE, related_name="video")
+    data = models.BinaryField("arquivo")
+    content_type = models.CharField("tipo", max_length=30)
+    size = models.PositiveIntegerField("tamanho", editable=False)
+
+    class Meta:
+        verbose_name = "vídeo da publicação"
+        verbose_name_plural = "vídeos das publicações"
+
+    def __str__(self):
+        return f"Vídeo do post {self.post_id}"
+
+    @classmethod
+    def sniff_content_type(cls, chunk):
+        if chunk[:4] == b"\x1a\x45\xdf\xa3":
+            return "video/webm"
+        if len(chunk) >= 12 and chunk[4:8] == b"ftyp":
+            if chunk[8:12] == b"qt  ":
+                return "video/quicktime"
+            return "video/mp4"
+        return None

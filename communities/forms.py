@@ -132,6 +132,11 @@ class PostForm(forms.ModelForm):
         required=False,
         help_text="PNG, JPEG ou WebP de até 2 MB.",
     )
+    video = forms.FileField(
+        label="Vídeo (opcional)",
+        required=False,
+        help_text="MP4, WebM ou MOV de até 50 MB.",
+    )
 
     class Meta:
         model = Post

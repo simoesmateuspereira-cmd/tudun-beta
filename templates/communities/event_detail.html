@@ -64,6 +64,53 @@
         <dd><span class="status status-{{ event.status }}">{{ event.get_status_display }}</span></dd>
       </div>
     </dl>
+    <div class="rsvp-box">
+      <h3>Quem vai</h3>
+      <p class="rsvp-count">{{ going_count }} pessoa{{ going_count|pluralize }}</p>
+      <ul class="rsvp-list">
+        {% for r in going %}
+          <li>
+            {% if r.user.identity_profile.avatar_data %}
+              <img class="avatar avatar-xs" src="{% url 'identity:avatar' r.user.pk %}" alt="">
+            {% else %}
+              <span class="avatar avatar-xs avatar-fallback">{{ r.user.username|first|upper }}</span>
+            {% endif %}
+            <span>{{ r.user.username }}</span>
+          </li>
+        {% empty %}
+          <li class="rsvp-empty">Ninguém confirmou ainda.</li>
+        {% endfor %}
+      </ul>
+      <h3>Quem não vai</h3>
+      <p class="rsvp-count">{{ not_going_count }} pessoa{{ not_going_count|pluralize }}</p>
+      <ul class="rsvp-list">
+        {% for r in not_going %}
+          <li>
+            {% if r.user.identity_profile.avatar_data %}
+              <img class="avatar avatar-xs" src="{% url 'identity:avatar' r.user.pk %}" alt="">
+            {% else %}
+              <span class="avatar avatar-xs avatar-fallback">{{ r.user.username|first|upper }}</span>
+            {% endif %}
+            <span>{{ r.user.username }}</span>
+          </li>
+        {% empty %}
+          <li class="rsvp-empty">Sem respostas negativas.</li>
+        {% endfor %}
+      </ul>
+      <form method="post" action="{% url 'communities:event_rsvp' community.slug event.slug %}" class="rsvp-actions">
+        {% csrf_token %}
+        {% if my_rsvp == 'going' %}
+          <button class="button button-small" type="submit" name="status" value="">✓ Indo · retirar</button>
+        {% else %}
+          <button class="button button-small" type="submit" name="status" value="going">Vou!</button>
+        {% endif %}
+        {% if my_rsvp == 'not_going' %}
+          <button class="button button-small button-secondary" type="submit" name="status" value="">✗ Não vou · retirar</button>
+        {% else %}
+          <button class="button button-small button-secondary" type="submit" name="status" value="not_going">Não vou</button>
+        {% endif %}
+      </form>
+    </div>
   </aside>
 </div>
 {% endblock %}

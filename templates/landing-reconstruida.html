@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tudun · Seu próximo evento começa aqui</title>
+<meta name="description" content="Descubra eventos, garanta acessos exclusivos, veja quem vai e conecte-se antes de chegar.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --verde:#74E03A;
+    --verde-escuro:#4CA32A;
+    --fundo:#0B0F0C;
+    --fundo2:#10160F;
+    --card:#141B14;
+    --card-borda:#23301F;
+    --texto:#F2F5F1;
+    --texto-dim:#9AA69A;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    background:var(--fundo);
+    color:var(--texto);
+    font-family:'Inter',system-ui,sans-serif;
+    overflow-x:hidden;
+  }
+  h1,h2,h3,.font-display{font-family:'Sora',sans-serif;}
+  #particles{position:fixed;inset:0;z-index:0;pointer-events:none;}
+  .conteudo{position:relative;z-index:1;}
+
+  /* ===== NAV ===== */
+  nav{
+    position:fixed;top:0;left:0;right:0;z-index:50;
+    display:flex;align-items:center;justify-content:space-between;
+    padding:18px 48px;
+    background:linear-gradient(to bottom,rgba(11,15,12,.92),rgba(11,15,12,0));
+  }
+  .logo{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--texto);}
+  .logo svg{width:30px;height:30px;}
+  .logo span{font-family:'Sora';font-weight:700;font-size:22px;letter-spacing:-.5px;}
+  .logo span b{color:var(--verde);}
+  .nav-links{display:flex;gap:32px;list-style:none;}
+  .nav-links a{color:var(--texto);text-decoration:none;font-size:15px;font-weight:500;opacity:.85;transition:.2s;}
+  .nav-links a:hover{color:var(--verde);opacity:1;}
+  .btn-entrar{
+    background:var(--verde);color:#0B0F0C;border:none;cursor:pointer;
+    font-family:'Sora';font-weight:700;font-size:14px;
+    padding:10px 26px;border-radius:999px;transition:.2s;
+  }
+  .btn-entrar:hover{transform:translateY(-2px);box-shadow:0 6px 20px rgba(116,224,58,.35);}
+
+  /* ===== HERO ===== */
+  .hero{
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    text-align:center;padding:120px 24px 40px;position:relative;
+  }
+  .selo{
+    display:inline-flex;align-items:center;gap:12px;
+    color:var(--verde);font-size:12px;font-weight:600;letter-spacing:4px;
+    margin-bottom:28px;
+  }
+  .selo::before{content:"";width:28px;height:2px;background:var(--verde);display:inline-block;}
+  .hero h1{
+    font-size:clamp(44px,7vw,96px);font-weight:800;line-height:1.02;letter-spacing:-2px;
+  }
+  .hero h1 em{font-style:italic;color:var(--verde);}
+  .hero p{
+    margin-top:24px;max-width:560px;color:var(--texto-dim);
+    font-size:clamp(15px,1.6vw,18px);line-height:1.6;
+  }
+  .hero-acoes{margin-top:36px;display:flex;gap:16px;flex-wrap:wrap;justify-content:center;}
+  .btn-principal{
+    background:var(--verde);color:#0B0F0C;text-decoration:none;
+    font-family:'Sora';font-weight:700;font-size:15px;
+    padding:15px 32px;border-radius:999px;display:inline-flex;align-items:center;gap:10px;
+    transition:.2s;
+  }
+  .btn-principal:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(116,224,58,.4);}
+  .btn-secundario{
+    background:transparent;color:var(--texto);text-decoration:none;
+    font-family:'Sora';font-weight:600;font-size:15px;
+    padding:15px 32px;border-radius:999px;
+    border:1px solid #2C382B;transition:.2s;
+  }
+  .btn-secundario:hover{border-color:var(--verde);color:var(--verde);}
+
+  /* mockups do hero */
+  .hero-stage{
+    margin-top:70px;width:min(1150px,94vw);
+    display:flex;align-items:flex-end;justify-content:center;gap:36px;
+  }
+  .stage-lado{display:flex;flex-direction:column;gap:20px;padding-bottom:60px;}
+  .card-flutuante{
+    background:rgba(20,27,20,.92);backdrop-filter:blur(8px);
+    border:1px solid var(--card-borda);border-radius:16px;padding:14px 18px;
+    display:flex;gap:12px;align-items:center;text-align:left;
+    box-shadow:0 20px 50px rgba(0,0,0,.5);
+    animation:flutuar 6s ease-in-out infinite;
+  }
+  .avatar{
+    width:38px;height:38px;border-radius:50%;flex:none;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Sora';font-weight:700;font-size:13px;color:#0B0F0C;
+  }
+  .card-flutuante strong{display:block;font-size:13px;}
+  .card-flutuante small{color:var(--texto-dim);font-size:11.5px;}
+  .card-ana{animation-delay:0s;}
+  .card-ana .avatar{background:#8FD18F;}
+  .card-acesso{animation-delay:1.5s;}
+  .card-acesso .avatar{background:var(--verde);font-size:16px;}
+  @keyframes flutuar{0%,100%{transform:translateY(0);}50%{transform:translateY(-12px);}}
+
+  .phone{
+    position:relative;flex:none;
+    width:290px;background:#0E130E;border:6px solid #1C241B;border-radius:44px;
+    padding:14px;box-shadow:0 40px 90px rgba(0,0,0,.65),0 0 80px rgba(116,224,58,.12);
+  }
+  .phone .notch{width:110px;height:22px;background:#1C241B;border-radius:999px;margin:0 auto 12px;}
+  .phone .foto{position:relative;border-radius:24px;overflow:hidden;}
+  .phone .foto img{width:100%;display:block;}
+  .phone .foto .badge-aovivo{
+    position:absolute;top:12px;left:12px;background:rgba(11,15,12,.85);
+    border:1px solid var(--card-borda);border-radius:999px;padding:5px 12px;
+    font-size:10.5px;font-weight:600;letter-spacing:1px;color:var(--verde);
+    display:flex;align-items:center;gap:6px;
+  }
+  .badge-aovivo .ponto{width:7px;height:7px;border-radius:50%;background:var(--verde);animation:pulsar 1.4s infinite;}
+  @keyframes pulsar{0%,100%{opacity:1;}50%{opacity:.3;}}
+  .phone .foto .titulo-evento{
+    position:absolute;left:16px;bottom:14px;text-align:left;
+  }
+  .titulo-evento small{color:var(--verde);font-size:10px;font-weight:700;letter-spacing:1.5px;}
+  .titulo-evento h3{font-size:19px;font-weight:800;letter-spacing:-.5px;}
+
+  .painel-quemvai{
+    width:280px;text-align:left;padding-bottom:20px;
+    background:rgba(20,27,20,.85);backdrop-filter:blur(8px);
+    border:1px solid var(--card-borda);border-radius:20px;padding:18px;
+    animation:flutuar 7s ease-in-out infinite;animation-delay:2.5s;
+  }
+  .painel-quemvai h4{font-family:'Sora';font-size:14px;margin-bottom:12px;}
+  .pessoa{display:flex;align-items:center;gap:10px;padding:7px 0;}
+  .pessoa .avatar{width:30px;height:30px;font-size:11px;}
+  .pessoa div{flex:1;}
+  .pessoa strong{font-size:12.5px;display:block;white-space:nowrap;}
+  .pessoa small{font-size:10.5px;color:var(--texto-dim);}
+  .btn-conectar{
+    background:#1E2A1C;border:1px solid var(--card-borda);color:var(--verde);
+    font-size:10.5px;font-weight:600;border-radius:999px;padding:6px 12px;cursor:pointer;
+    font-family:'Inter';
+  }
+  .btn-conectar:hover{background:var(--verde);color:#0B0F0C;}
+
+  /* ===== SHOWCASE ===== */
+  .showcase{
+    min-height:100vh;display:flex;align-items:center;justify-content:center;
+    gap:6vw;padding:80px 5vw;position:relative;flex-wrap:wrap;
+  }
+  .phone-lateral{
+    width:250px;background:#0E130E;border:5px solid #1C241B;border-radius:38px;
+    padding:12px;transform:rotate(-6deg);
+    box-shadow:0 30px 70px rgba(0,0,0,.6);
+  }
+  .phone-lateral .notch{width:80px;height:16px;background:#1C241B;border-radius:999px;margin:0 auto 10px;}
+  .phone-lateral h5{font-family:'Sora';font-size:15px;margin:4px 2px 10px;}
+  .mini-evento{
+    display:flex;gap:10px;align-items:center;background:var(--card);
+    border:1px solid var(--card-borda);border-radius:16px;padding:9px;margin-bottom:9px;
+  }
+  .mini-evento img{width:52px;height:52px;border-radius:12px;object-fit:cover;flex:none;}
+  .mini-evento strong{font-size:11.5px;display:block;}
+  .mini-evento small{font-size:10px;color:var(--texto-dim);display:block;}
+  .mini-evento .preco{margin-left:auto;color:var(--verde);font-weight:700;font-size:12px;font-family:'Sora';}
+
+  .phone-central{width:330px;position:relative;left:auto;top:auto;transform:none;z-index:2;}
+  .toggle-linha{
+    display:flex;align-items:center;justify-content:space-between;
+    background:linear-gradient(90deg,#1D3A16,#152A11);
+    border:1px solid #2E5223;border-radius:16px;padding:13px 16px;margin:12px 0;
+  }
+  .toggle-linha strong{font-size:13.5px;font-family:'Sora';}
+  .toggle-linha small{display:block;font-size:11px;color:var(--texto-dim);}
+  .switch{width:46px;height:26px;border-radius:999px;background:var(--verde);position:relative;flex:none;cursor:pointer;}
+  .switch::after{content:"";position:absolute;top:3px;right:3px;width:20px;height:20px;border-radius:50%;background:#0B0F0C;}
+  .ticket{
+    display:flex;align-items:center;justify-content:space-between;gap:10px;
+    background:var(--card);border:1px solid var(--card-borda);
+    border-radius:16px;padding:13px 16px;margin-bottom:10px;
+  }
+  .ticket strong{font-size:13.5px;font-family:'Sora';display:block;}
+  .ticket small{font-size:11px;color:var(--texto-dim);}
+  .ticket .lote{
+    background:#222E1F;color:var(--verde);font-size:10.5px;font-weight:700;
+    border-radius:999px;padding:6px 12px;white-space:nowrap;font-family:'Sora';
+  }
+  .ticket .preco{color:var(--verde);font-weight:700;font-family:'Sora';font-size:14px;white-space:nowrap;}
+
+  /* ===== COMO FUNCIONA ===== */
+  .como-funciona{padding:120px 5vw;text-align:center;}
+  .como-funciona h2{font-size:clamp(28px,4vw,44px);font-weight:800;letter-spacing:-1px;}
+  .como-funciona h2 em{color:var(--verde);font-style:italic;}
+  .como-funciona > p{color:var(--texto-dim);margin-top:14px;max-width:520px;margin-inline:auto;line-height:1.6;}
+  .passos{
+    display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    gap:24px;max-width:1000px;margin:56px auto 0;text-align:left;
+  }
+  .passo{
+    background:var(--card);border:1px solid var(--card-borda);border-radius:24px;
+    padding:32px 28px;transition:.25s;
+  }
+  .passo:hover{transform:translateY(-6px);border-color:var(--verde);box-shadow:0 20px 50px rgba(0,0,0,.4);}
+  .passo .numero{
+    font-family:'Sora';font-weight:800;font-size:15px;color:var(--verde);
+    border:1px solid #2E5223;border-radius:999px;width:40px;height:40px;
+    display:flex;align-items:center;justify-content:center;margin-bottom:20px;
+  }
+  .passo h3{font-size:18px;margin-bottom:10px;letter-spacing:-.3px;}
+  .passo p{font-size:14px;color:var(--texto-dim);line-height:1.6;}
+
+  /* ===== ORGANIZADORES ===== */
+  .organizadores{
+    margin:40px 5vw 120px;padding:64px 6vw;
+    background:linear-gradient(120deg,#12200E,#0D160B);
+    border:1px solid #23391C;border-radius:32px;
+    display:flex;align-items:center;justify-content:space-between;gap:40px;flex-wrap:wrap;
+  }
+  .organizadores h2{font-size:clamp(26px,3.4vw,40px);font-weight:800;letter-spacing:-1px;max-width:520px;}
+  .organizadores h2 em{color:var(--verde);font-style:italic;}
+  .organizadores p{color:var(--texto-dim);margin-top:14px;max-width:480px;line-height:1.6;}
+
+  /* ===== FOOTER ===== */
+  footer{
+    border-top:1px solid #1A231A;padding:40px 48px;
+    display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:20px;
+  }
+  footer small{color:var(--texto-dim);font-size:13px;}
+  footer .nav-links{gap:24px;}
+
+  @media (max-width:900px){
+    .nav-links{display:none;}
+    nav{padding:16px 20px;}
+    .hero-stage{flex-direction:column;align-items:center;gap:24px;margin-top:48px;}
+    .stage-lado{padding-bottom:0;width:min(320px,90vw);}
+    .card-flutuante,.painel-quemvai{width:100%;}
+    footer{padding:32px 20px;justify-content:center;text-align:center;}
+  }
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<div class="conteudo">
+
+<nav>
+  <a class="logo" href="#topo">
+    <svg viewBox="0 0 32 32" fill="none"><path d="M6 8v10a10 10 0 0 0 20 0V8" stroke="#74E03A" stroke-width="5" stroke-linecap="round"/><circle cx="26" cy="7" r="3.4" fill="#74E03A"/></svg>
+    <span>tud<b>u</b>n</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#como-funciona">Como funciona</a></li>
+    <li><a href="#modo-tudun">Modo Tudun</a></li>
+    <li><a href="#quem-vai">Quem vai</a></li>
+    <li><a href="#organizadores">Organizadores</a></li>
+  </ul>
+  <button class="btn-entrar">Entrar</button>
+</nav>
+
+<header class="hero" id="topo">
+  <span class="selo">SHOWS &nbsp;·&nbsp; JOGOS &nbsp;·&nbsp; FESTAS &nbsp;·&nbsp; PALESTRAS &nbsp;·&nbsp; JANTARES</span>
+  <h1>Seu próximo evento<br><em>começa aqui.</em></h1>
+  <p>Descubra o evento, garanta acessos que não existem em outro lugar e saiba quem vai estar lá antes de chegar.</p>
+  <div class="hero-acoes">
+    <a class="btn-principal" href="#entrar">Entrar na Tudun <span>→</span></a>
+    <a class="btn-secundario" href="#como-funciona">Ver como funciona</a>
+  </div>
+
+  <div class="hero-stage" id="quem-vai">
+    <div class="stage-lado">
+      <div class="card-flutuante card-ana">
+        <div class="avatar">AL</div>
+        <div><strong>Ana também vai</strong><small>Camarote · Festival de Verão</small></div>
+      </div>
+    </div>
+
+    <div class="phone" id="modo-tudun">
+      <div class="notch"></div>
+      <div class="foto">
+        <img src="/static/landing/img/foto-galera.png" alt="Festival de Verão">
+        <span class="badge-aovivo"><span class="ponto"></span> AO VIVO</span>
+      </div>
+    </div>
+
+    <div class="stage-lado">
+      <div class="card-flutuante card-acesso">
+        <div class="avatar">✓</div>
+        <div><strong>Acesso liberado</strong><small>Backstage · 2 pessoas</small></div>
+      </div>
+      <div class="painel-quemvai">
+      <h4>Quem vai</h4>
+      <div class="pessoa"><div class="avatar" style="background:#8FD18F;">AL</div><div><strong>Ana Lima</strong><small>2 eventos juntos</small></div><button class="btn-conectar">Conectar</button></div>
+      <div class="pessoa"><div class="avatar" style="background:#D1C28F;">RM</div><div><strong>Rafael Moura</strong><small>4 eventos juntos</small></div><button class="btn-conectar">Conectar</button></div>
+      <div class="pessoa"><div class="avatar" style="background:#8FA9D1;">JS</div><div><strong>Júlia Santos</strong><small>Pertinho de você</small></div><button class="btn-conectar">Conectar</button></div>
+      <div class="pessoa"><div class="avatar" style="background:#C98FD1;">BC</div><div><strong>Bruno Costa</strong><small>1 evento juntos</small></div><button class="btn-conectar">Conectar</button></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<section class="showcase">
+  <div class="phone-lateral">
+    <div class="notch"></div>
+    <h5>Eventos</h5>
+    <div class="mini-evento">
+      <img src="/static/landing/img/foto-galera.png" alt="">
+      <div><strong>Festival de Verão</strong><small>Sáb 16 Jan · Camarote</small></div>
+      <span class="preco">R$ 220</span>
+    </div>
+    <div class="mini-evento">
+      <img src="/static/landing/img/foto-galera.png" alt="">
+      <div><strong>João Rock Session</strong><small>Sex 23 Jan · Pista</small></div>
+      <span class="preco">R$ 120</span>
+    </div>
+    <div class="mini-evento">
+      <img src="/static/landing/img/foto-galera.png" alt="">
+      <div><strong>Noite do Vinho</strong><small>Qui 12 Fev · Lounge</small></div>
+      <span class="preco">R$ 90</span>
+    </div>
+  </div>
+
+  <div class="phone phone-central">
+    <div class="notch"></div>
+    <div class="foto">
+      <img src="/static/landing/img/foto-galera.png" alt="Festival de Verão">
+      <div class="titulo-evento">
+        <small>SÁB · 16 JAN · 20H</small>
+        <h3>Festival de Verão</h3>
+      </div>
+    </div>
+    <div class="toggle-linha">
+      <div><strong>Modo Tudun ativo</strong><small>Acessos exclusivos liberados</small></div>
+      <div class="switch"></div>
+    </div>
+    <div class="ticket"><div><strong>Pista</strong><small>Entrada geral</small></div><span class="preco">R$ 220</span></div>
+    <div class="ticket"><div><strong>Camarote</strong><small>Open bar e vista exclusiva</small></div><span class="lote">2 vagas</span></div>
+    <div class="ticket"><div><strong>Um dia com o artista</strong><small>Do almoço ao show</small></div><span class="lote">1 vaga</span></div>
+    <div class="ticket"><div><strong>Backstage</strong><small>Antes do show</small></div><span class="lote">20 vagas</span></div>
+  </div>
+</section>
+
+<section class="como-funciona" id="como-funciona">
+  <h2>Como funciona</h2>
+  <p>Da descoberta à conexão: três passos entre você e o melhor rolê da sua vida.</p>
+  <div class="passos">
+    <div class="passo">
+      <div class="numero">1</div>
+      <h3>Descubra</h3>
+      <p>Eventos selecionados por proximidade, interesse e pelas pessoas que você mais curte acompanhar.</p>
+    </div>
+    <div class="passo">
+      <div class="numero">2</div>
+      <h3>Garanta acessos</h3>
+      <p>Ingressos e experiências exclusivas que não existem em nenhum outro lugar — camarote, backstage, um dia com o artista.</p>
+    </div>
+    <div class="passo">
+      <div class="numero">3</div>
+      <h3>Conecte-se</h3>
+      <p>Veja quem vai, conecte antes de chegar e viva o evento do começo ao fim, do almoço ao show.</p>
+    </div>
+  </div>
+</section>
+
+<section class="organizadores" id="organizadores">
+  <div>
+    <h2>Vai produzir um evento? <em>A Tudun vende por você.</em></h2>
+    <p>Público certo, acessos exclusivos e venda direta para quem realmente vai — sem taxa escondida, sem dor de cabeça.</p>
+  </div>
+  <a class="btn-principal" href="#entrar">Quero vender na Tudun <span>→</span></a>
+</section>
+
+<footer>
+  <a class="logo" href="#topo">
+    <svg viewBox="0 0 32 32" fill="none"><path d="M6 8v10a10 10 0 0 0 20 0V8" stroke="#74E03A" stroke-width="5" stroke-linecap="round"/><circle cx="26" cy="7" r="3.4" fill="#74E03A"/></svg>
+    <span>tud<b>u</b>n</span>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#como-funciona">Como funciona</a></li>
+    <li><a href="#organizadores">Organizadores</a></li>
+  </ul>
+  <small>© 2026 Tudun · Seu próximo evento começa aqui</small>
+</footer>
+
+</div>
+
+<script>
+/* partículas conectadas — mesmo clima da landing original */
+(function(){
+  const cv=document.getElementById('particles'),ctx=cv.getContext('2d');
+  let W,H,pts=[];
+  const N=70,DIST=140;
+  function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+  addEventListener('resize',resize);resize();
+  for(let i=0;i<N;i++)pts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.4,vy:(Math.random()-.5)*.4,r:Math.random()*1.8+.6});
+  function tick(){
+    ctx.clearRect(0,0,W,H);
+    for(const p of pts){
+      p.x+=p.vx;p.y+=p.vy;
+      if(p.x<0||p.x>W)p.vx*=-1;
+      if(p.y<0||p.y>H)p.vy*=-1;
+      ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,7);ctx.fillStyle='rgba(116,224,58,.55)';ctx.fill();
+    }
+    for(let i=0;i<N;i++)for(let j=i+1;j<N;j++){
+      const a=pts[i],b=pts[j],dx=a.x-b.x,dy=a.y-b.y,d=dx*dx+dy*dy;
+      if(d<DIST*DIST){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle='rgba(116,224,58,'+(0.14*(1-d/(DIST*DIST)))+')';ctx.stroke();}
+    }
+    requestAnimationFrame(tick);
+  }
+  tick();
+})();
+</script>
+</body>
+</html>

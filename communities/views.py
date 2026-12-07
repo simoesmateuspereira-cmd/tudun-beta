@@ -21,7 +21,7 @@ from .forms import (
     NoticeForm,
     PostForm,
 )
-from .models import Community, Event, Invitation, Membership, Notice, Post, PostImage
+from .models import Community, Event, EventRSVP, Invitation, Membership, Notice, Post, PostImage, PostVideo
 from .permissions import get_active_membership, is_community_admin, require_permission
 from .services import (
     FlowError,
@@ -29,6 +29,7 @@ from .services import (
     add_comment,
     create_post,
     delete_post,
+    set_rsvp,
     toggle_like,
     cancel_event,
     change_membership_role,
@@ -43,6 +44,8 @@ from .services import (
 
 
 def home(request):
+    if not request.user.is_authenticated:
+        return render(request, "landing.html")
     memberships = []
     verified = False
     if request.user.is_authenticated:
@@ -113,6 +116,10 @@ def event_detail(request, slug, event_slug):
     require_permission(request.user, community, "view")
     event = get_object_or_404(Event, community=community, slug=event_slug)
     membership = get_active_membership(request.user, community)
+    rsvps = EventRSVP.objects.filter(event=event).select_related("user", "user__identity_profile")
+    going = [r for r in rsvps if r.status == EventRSVP.Status.GOING]
+    not_going = [r for r in rsvps if r.status == EventRSVP.Status.NOT_GOING]
+    my_rsvp = next((r.status for r in rsvps if r.user_id == request.user.pk), None)
     return render(
         request,
         "communities/event_detail.html",
@@ -121,8 +128,37 @@ def event_detail(request, slug, event_slug):
             "membership": membership,
             "can_moderate": membership.role in {Membership.Role.ADMIN, Membership.Role.MODERATOR},
             "event": event,
+            "going": going,
+            "not_going": not_going,
+            "going_count": len(going),
+            "not_going_count": len(not_going),
+            "my_rsvp": my_rsvp,
         },
     )
+
+
+@login_required
+@rate_limit(rate="20/m", key="user_or_ip")
+def event_rsvp(request, slug, event_slug):
+    community = get_object_or_404(Community, slug=slug)
+    require_permission(request.user, community, "view")
+    event = get_object_or_404(Event, community=community, slug=event_slug)
+    if request.method == "POST":
+        status = request.POST.get("status", "")
+        if status not in {"", EventRSVP.Status.GOING, EventRSVP.Status.NOT_GOING}:
+            status = ""
+        try:
+            set_rsvp(event=event, user=request.user, status=status)
+        except FlowError as exc:
+            messages.error(request, str(exc))
+        else:
+            if status == EventRSVP.Status.GOING:
+                messages.success(request, "Presença confirmada. Você está na lista de quem vai!")
+            elif status == EventRSVP.Status.NOT_GOING:
+                messages.success(request, "Resposta registrada: você não vai.")
+            else:
+                messages.success(request, "Resposta de presença retirada.")
+    return redirect("communities:event_detail", slug=slug, event_slug=event_slug)
 
 
 @login_required
@@ -386,8 +422,8 @@ def feed(request, slug):
     membership = get_active_membership(request.user, community)
     posts = (
         Post.objects.filter(community=community)
-        .select_related("author")
-        .prefetch_related("likes", "comments__author", "image")[:50]
+        .select_related("author", "author__identity_profile")
+        .prefetch_related("likes", "comments__author", "image", "video")[:50]
     )
     liked_ids = set(
         Post.objects.filter(community=community, likes=request.user).values_list("pk", flat=True)
@@ -421,6 +457,7 @@ def post_create(request, slug):
                 author=request.user,
                 body=form.cleaned_data["body"],
                 image=form.cleaned_data.get("image"),
+                video=form.cleaned_data.get("video"),
             )
         except FlowError as exc:
             messages.error(request, str(exc))
@@ -481,6 +518,45 @@ def post_delete(request, slug, post_id):
         request,
         "communities/confirm.html",
         {"community": community, "object": post, "action_label": "Remover publicação"},
+    )
+
+
+@login_required
+def post_video(request, slug, post_id):
+    community = get_object_or_404(Community, slug=slug)
+    require_permission(request.user, community, "view")
+    post = get_object_or_404(Post, pk=post_id, community=community)
+    video = get_object_or_404(PostVideo, post=post)
+    response = HttpResponse(bytes(video.data), content_type=video.content_type)
+    response["Cache-Control"] = "private, max-age=3600"
+    return response
+
+
+@login_required
+def member_profile(request, slug, user_id):
+    community = get_object_or_404(Community, slug=slug)
+    require_permission(request.user, community, "view")
+    membership = get_object_or_404(
+        Membership.objects.select_related("user", "user__identity_profile"),
+        user_id=user_id,
+        community=community,
+    )
+    posts = (
+        Post.objects.filter(community=community, author=membership.user)
+        .select_related("author", "author__identity_profile")
+        .prefetch_related("likes", "comments__author", "image", "video")[:20]
+    )
+    return render(
+        request,
+        "communities/member_profile.html",
+        {
+            "community": community,
+            "membership": get_active_membership(request.user, community),
+            "member": membership,
+            "profile": getattr(membership.user, "identity_profile", None),
+            "posts": posts,
+            "post_count": Post.objects.filter(community=community, author=membership.user).count(),
+        },
     )
 
 

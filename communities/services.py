@@ -11,7 +11,7 @@ from django.utils.text import slugify
 from audit.services import record_event
 from identity.services import email_is_verified
 
-from .models import Comment, Community, Event, Invitation, Membership, Post, PostImage
+from .models import Comment, Community, Event, EventRSVP, Invitation, Membership, Post, PostImage, PostVideo
 
 
 class FlowError(Exception):
@@ -315,7 +315,7 @@ def grant_extra_invites(*, membership, actor, amount=1):
         return membership
 
 
-def create_post(*, community, author, body, image=None):
+def create_post(*, community, author, body, image=None, video=None):
     membership = get_active_membership_cached(author, community)
     if membership is None:
         raise FlowError("Apenas membros ativos podem publicar no mural.")
@@ -332,18 +332,52 @@ def create_post(*, community, author, body, image=None):
         content_type = PostImage.sniff_content_type(raw[:16])
         if content_type is None:
             raise FlowError("Formato não suportado. Envie PNG, JPEG ou WebP.")
+    video_raw = video_type = None
+    if video is not None:
+        video_raw = video.read()
+        if not video_raw:
+            raise FlowError("O arquivo de vídeo está vazio.")
+        if len(video_raw) > PostVideo.MAX_BYTES:
+            raise FlowError("O vídeo ultrapassa 50 MB. Envie um arquivo menor.")
+        video_type = PostVideo.sniff_content_type(video_raw[:16])
+        if video_type is None:
+            raise FlowError("Formato de vídeo não suportado. Envie MP4, WebM ou MOV.")
     with transaction.atomic():
         post = Post.objects.create(community=community, author=author, body=text[:2000])
         if raw is not None:
             PostImage.objects.create(post=post, data=raw, content_type=content_type, size=len(raw))
+        if video_raw is not None:
+            PostVideo.objects.create(post=post, data=video_raw, content_type=video_type, size=len(video_raw))
         record_event(
             actor=author,
             action="post.created",
             target=post,
             community=community,
-            details={"length": len(text), "with_image": raw is not None},
+            details={"length": len(text), "with_image": raw is not None, "with_video": video_raw is not None},
         )
     return post
+
+
+def set_rsvp(*, event, user, status):
+    membership = get_active_membership_cached(user, event.community)
+    if membership is None:
+        raise FlowError("Apenas membros ativos podem confirmar presença.")
+    if event.status == Event.Status.CANCELLED:
+        raise FlowError("Não é possível responder a um evento cancelado.")
+    if status not in {EventRSVP.Status.GOING, EventRSVP.Status.NOT_GOING}:
+        deleted, _ = EventRSVP.objects.filter(event=event, user=user).delete()
+        return deleted > 0
+    obj, created = EventRSVP.objects.update_or_create(
+        event=event, user=user, defaults={"status": status}
+    )
+    record_event(
+        actor=user,
+        action="event.rsvp",
+        target=event,
+        community=event.community,
+        details={"status": status},
+    )
+    return created
 
 
 def add_comment(*, post, author, body):

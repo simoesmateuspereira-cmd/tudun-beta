@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+{% block title %}Meu perfil · TUDUN{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <span class="eyebrow">Minha conta</span>
+    <h1>Meu perfil</h1>
+    <p>Estas informações aparecem para os membros das suas comunidades, ao lado das suas publicações.</p>
+  </div>
+</section>
+<div class="narrow">
+  <div class="card">
+    {% if profile.avatar_data %}
+      <p><img class="avatar avatar-lg" src="{% url 'identity:avatar' user.pk %}" alt="Sua foto de perfil"></p>
+    {% endif %}
+    <form method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      {% include 'partials/form.html' with form=form %}
+      <button class="button button-full" type="submit">Salvar perfil</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

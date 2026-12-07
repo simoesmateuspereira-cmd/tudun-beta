@@ -1,0 +1,49 @@
+{% load static %}
+<style>
+.dlx{background:var(--ink2,#111712);border-top:1px solid var(--line,rgba(255,255,255,.08));border-bottom:1px solid var(--line,rgba(255,255,255,.08));padding:60px 24px}
+.dlx .hd{max-width:760px;margin:0 auto 32px;text-align:center}
+.dlx .hd h2{font-size:clamp(26px,4vw,38px);font-weight:800;letter-spacing:-.02em}
+.dlx .hd p{color:var(--mute,#A9B6AB);margin-top:10px;font-size:16px}
+.dlx .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:20px;max-width:1100px;margin:0 auto}
+.dlx .appc{background:var(--card,#151C17);border:1px solid var(--line,rgba(255,255,255,.08));border-radius:20px;padding:26px;display:flex;flex-direction:column;gap:12px}
+.dlx .tag{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;color:var(--neon,#74E03A)}
+.dlx .appc h3{font-size:22px;font-weight:800}
+.dlx .appc p{color:var(--mute,#A9B6AB);font-size:15px;line-height:1.6;flex:1}
+.dlx .btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;background:var(--neon,#74E03A);color:var(--ink,#0B0F0C);font-weight:800;padding:14px 22px;border-radius:14px;font-size:16px;transition:transform .2s}
+.dlx .btn:hover{transform:translateY(-2px)}
+.dlx .stores{display:flex;gap:12px;flex-wrap:wrap}
+.dlx .store{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--line,rgba(255,255,255,.08));border-radius:12px;padding:10px 16px;color:#fff;background:rgba(255,255,255,.04)}
+.dlx .store svg{width:20px;height:20px;fill:currentColor}
+.dlx .store small{display:block;font-size:11px;color:var(--mute,#A9B6AB);font-weight:600}
+.dlx .store b{font-size:15px}
+.dlx .apk{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid rgba(116,224,58,.4);border-radius:14px;padding:12px 20px;font-weight:700;font-size:14px;color:var(--neon,#74E03A);background:rgba(116,224,58,.06);transition:background .2s}
+.dlx .apk:hover{background:rgba(116,224,58,.14)}
+.dlx .apk span{font-weight:600;font-size:12px;color:var(--mute,#A9B6AB)}
+</style>
+<section class="dlx">
+  <div class="hd"><h2>Baixe nossos apps</h2><p>Todas as plataformas da Tudun na palma da mão.</p></div>
+  <div class="grid">
+    <div class="appc">
+      <span class="tag">Disponível agora · Teste fechado</span>
+      <h3>Rota Certa</h3>
+      <p>O app do motorista de aplicativo: calculadora de preços, gestão financeira e controle de ganhos em uma única plataforma robusta.</p>
+      <a class="btn" href="https://play.google.com/apps/testing/br.com.rotacerta.app" target="_blank" rel="noopener">Baixar na Google Play <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+      <a class="apk" href="{% static 'downloads/rota-certa.apk' %}" download>Baixar APK direto <span>(sem Play Store · Android)</span></a>
+    </div>
+    <div class="appc">
+      <span class="tag">App disponível · sem loja</span>
+      <h3>Tudun Eventos</h3>
+      <p>Compre e gerencie seus ingressos direto pelo celular. Instale o app oficial da Tudun direto pelo site — funciona em Android e iPhone, sem precisar de Play Store ou App Store.</p>
+      <button class="btn" id="tudun-install" type="button">Instalar o app da Tudun <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M6 11l6 6 6-6M4 21h16"/></svg></button>
+      <span class="apk" style="justify-content:center">Sem loja · Android e iPhone</span>
+    </div>
+  </div>
+</section>
+<script>
+let tudunDeferred=null;
+addEventListener('beforeinstallprompt',(e)=>{e.preventDefault();tudunDeferred=e});
+document.getElementById('tudun-install').addEventListener('click',async()=>{
+  if(tudunDeferred){tudunDeferred.prompt();await tudunDeferred.userChoice;tudunDeferred=null}
+  else{alert('Para instalar:\\n\\nANDROID: menu do navegador (⋮) → "Instalar app" ou "Adicionar à tela inicial".\\n\\nIPHONE: botão Compartilhar → "Adicionar à Tela de Início".')}
+});
+</script>

@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+{% block title %}{{ member.user.username }} · {{ community.name }} · TUDUN{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <span class="eyebrow">{{ community.name }}</span>
+    <h1>Perfil do membro</h1>
+  </div>
+</section>
+{% include 'partials/community_nav.html' %}
+<div class="profile-layout">
+  <aside class="card profile-card">
+    {% if profile and profile.avatar_data %}
+      <img class="avatar avatar-lg" src="{% url 'identity:avatar' member.user.pk %}" alt="Foto de {{ member.user.username }}">
+    {% else %}
+      <span class="avatar avatar-lg avatar-fallback">{{ member.user.username|first|upper }}</span>
+    {% endif %}
+    <h2>{{ member.user.username }}</h2>
+    <span class="status status-{{ member.status }}">{{ member.get_role_display }}</span>
+    {% if profile and profile.get_relationship_display_or_none %}
+      <p class="profile-relationship">
+        <span class="relationship-badge relationship-badge-lg">{{ profile.get_relationship_status_display }}</span>
+      </p>
+    {% endif %}
+    {% if profile and profile.bio %}
+      <p class="profile-bio">{{ profile.bio|linebreaksbr }}</p>
+    {% else %}
+      <p class="profile-bio muted">Este membro ainda não escreveu sobre si.</p>
+    {% endif %}
+    <dl class="profile-facts">
+      <div>
+        <dt>Na comunidade desde</dt>
+        <dd>{{ member.joined_at|date:'d/m/Y'|default:'—' }}</dd>
+      </div>
+      <div>
+        <dt>Publicações no mural</dt>
+        <dd>{{ post_count }}</dd>
+      </div>
+    </dl>
+    {% if member.user == user %}
+      <a class="button button-secondary button-full" href="{% url 'identity:profile_edit' %}">Editar meu perfil</a>
+    {% endif %}
+  </aside>
+  <div class="feed-list">
+    <h2 class="profile-posts-title">Publicações de {{ member.user.username }}</h2>
+    {% for post in posts %}
+      <article class="card post-card">
+        <header class="post-header">
+          <span class="post-author-block">
+            {% if post.author.identity_profile.avatar_data %}
+              <img class="avatar avatar-xs" src="{% url 'identity:avatar' post.author.pk %}" alt="">
+            {% else %}
+              <span class="avatar avatar-xs avatar-fallback">{{ post.author.username|first|upper }}</span>
+            {% endif %}
+            <span class="post-author">{{ post.author.username }}</span>
+            {% if post.author.identity_profile.relationship_status %}
+              <span class="relationship-badge">{{ post.author.identity_profile.get_relationship_status_display }}</span>
+            {% endif %}
+          </span>
+          <span class="post-date">{{ post.created_at|date:'d/m/Y à\s H:i' }}</span>
+        </header>
+        <p class="post-body">{{ post.body|linebreaksbr }}</p>
+        {% if post.image %}
+          <img class="post-image" src="{% url 'communities:post_image' community.slug post.pk %}" alt="Foto publicada por {{ post.author.username }}" loading="lazy">
+        {% endif %}
+        {% if post.video %}
+          <video class="post-video" src="{% url 'communities:post_video' community.slug post.pk %}" controls preload="metadata"></video>
+        {% endif %}
+        <footer class="post-actions">
+          <span class="like-count">♥ {{ post.likes.count }} curtida{{ post.likes.count|pluralize }}</span>
+          <span class="like-count">{{ post.comments.count }} comentário{{ post.comments.count|pluralize }}</span>
+        </footer>
+      </article>
+    {% empty %}
+      <div class="empty-state compact">
+        <h3>Nada publicado ainda</h3>
+        <p>Quando {{ member.user.username }} compartilhar no mural, aparece aqui.</p>
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

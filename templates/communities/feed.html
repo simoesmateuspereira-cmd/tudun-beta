@@ -21,12 +21,25 @@
     {% for post in posts %}
       <article class="card post-card">
         <header class="post-header">
-          <span class="post-author">{{ post.author.username }}</span>
+          <span class="post-author-block">
+            {% if post.author.identity_profile.avatar_data %}
+              <img class="avatar avatar-xs" src="{% url 'identity:avatar' post.author.pk %}" alt="">
+            {% else %}
+              <span class="avatar avatar-xs avatar-fallback">{{ post.author.username|first|upper }}</span>
+            {% endif %}
+            <a class="post-author" href="{% url 'communities:member_profile' community.slug post.author.pk %}">{{ post.author.username }}</a>
+            {% if post.author.identity_profile.relationship_status %}
+              <span class="relationship-badge">{{ post.author.identity_profile.get_relationship_status_display }}</span>
+            {% endif %}
+          </span>
           <span class="post-date">{{ post.created_at|date:'d/m/Y à\s H:i' }}</span>
         </header>
         <p class="post-body">{{ post.body|linebreaksbr }}</p>
         {% if post.image %}
           <img class="post-image" src="{% url 'communities:post_image' community.slug post.pk %}" alt="Foto publicada por {{ post.author.username }}" loading="lazy">
+        {% endif %}
+        {% if post.video %}
+          <video class="post-video" src="{% url 'communities:post_video' community.slug post.pk %}" controls preload="metadata"></video>
         {% endif %}
         <footer class="post-actions">
           <form method="post" action="{% url 'communities:post_like' community.slug post.pk %}" class="like-form">
