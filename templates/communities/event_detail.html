@@ -67,36 +67,44 @@
     <div class="rsvp-box">
       <h3>Quem vai</h3>
       <p class="rsvp-count">{{ going_count }} pessoa{{ going_count|pluralize }}</p>
-      <ul class="rsvp-list">
-        {% for r in going %}
-          <li>
-            {% if r.user.identity_profile.avatar_data %}
-              <img class="avatar avatar-xs" src="{% url 'identity:avatar' r.user.pk %}" alt="">
-            {% else %}
-              <span class="avatar avatar-xs avatar-fallback">{{ r.user.username|first|upper }}</span>
-            {% endif %}
-            <span>{{ r.user.username }}</span>
-          </li>
-        {% empty %}
-          <li class="rsvp-empty">Ninguém confirmou ainda.</li>
-        {% endfor %}
-      </ul>
+      {% if can_see_guests %}
+        <ul class="rsvp-list">
+          {% for r in going %}
+            <li>
+              {% if r.user.identity_profile.avatar_data %}
+                <img class="avatar avatar-xs" src="{% url 'identity:avatar' r.user.pk %}" alt="">
+              {% else %}
+                <span class="avatar avatar-xs avatar-fallback">{{ r.user.username|first|upper }}</span>
+              {% endif %}
+              <a href="{% url 'communities:member_profile' community.slug r.user.pk %}">{{ r.user.username }}</a>
+            </li>
+          {% empty %}
+            <li class="rsvp-empty">Ninguém confirmou ainda.</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="rsvp-empty">Assine o TUDUN Premium para ver quem vai.</p>
+      {% endif %}
       <h3>Quem não vai</h3>
       <p class="rsvp-count">{{ not_going_count }} pessoa{{ not_going_count|pluralize }}</p>
-      <ul class="rsvp-list">
-        {% for r in not_going %}
-          <li>
-            {% if r.user.identity_profile.avatar_data %}
-              <img class="avatar avatar-xs" src="{% url 'identity:avatar' r.user.pk %}" alt="">
-            {% else %}
-              <span class="avatar avatar-xs avatar-fallback">{{ r.user.username|first|upper }}</span>
-            {% endif %}
-            <span>{{ r.user.username }}</span>
-          </li>
-        {% empty %}
-          <li class="rsvp-empty">Sem respostas negativas.</li>
-        {% endfor %}
-      </ul>
+      {% if can_see_guests %}
+        <ul class="rsvp-list">
+          {% for r in not_going %}
+            <li>
+              {% if r.user.identity_profile.avatar_data %}
+                <img class="avatar avatar-xs" src="{% url 'identity:avatar' r.user.pk %}" alt="">
+              {% else %}
+                <span class="avatar avatar-xs avatar-fallback">{{ r.user.username|first|upper }}</span>
+              {% endif %}
+              <a href="{% url 'communities:member_profile' community.slug r.user.pk %}">{{ r.user.username }}</a>
+            </li>
+          {% empty %}
+            <li class="rsvp-empty">Sem respostas negativas.</li>
+          {% endfor %}
+        </ul>
+      {% else %}
+        <p class="rsvp-empty">Assine o TUDUN Premium para ver quem não vai.</p>
+      {% endif %}
       <form method="post" action="{% url 'communities:event_rsvp' community.slug event.slug %}" class="rsvp-actions">
         {% csrf_token %}
         {% if my_rsvp == 'going' %}

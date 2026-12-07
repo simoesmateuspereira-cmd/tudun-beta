@@ -1,6 +1,7 @@
 import base64
 import io
 import logging
+from datetime import timedelta
 
 import qrcode
 from django.contrib import messages
@@ -24,6 +25,7 @@ from communities.services import FlowError, accept_invitation, get_invitation_by
 from .forms import ProfileForm, SignUpForm, TokenForm
 from .middleware import user_requires_mfa
 from .ratelimit import rate_limit
+from .models import ProfileView
 from .services import email_is_verified, profile_for, send_verification_email, verify_email_token
 
 
@@ -58,7 +60,20 @@ def profile_edit(request):
         profile.save()
         messages.success(request, "Perfil atualizado.")
         return redirect("identity:profile_edit")
-    return render(request, "identity/profile_edit.html", {"form": form, "profile": profile})
+    cutoff = timezone.now() - timedelta(days=30)
+    visits = ProfileView.objects.filter(profile_owner=request.user, created_at__gte=cutoff).select_related(
+        "viewer", "viewer__identity_profile", "community"
+    )[:50]
+    return render(
+        request,
+        "identity/profile_edit.html",
+        {
+            "form": form,
+            "profile": profile,
+            "visits": visits if profile.is_premium else None,
+            "visits_count": ProfileView.objects.filter(profile_owner=request.user, created_at__gte=cutoff).count(),
+        },
+    )
 
 
 @login_required

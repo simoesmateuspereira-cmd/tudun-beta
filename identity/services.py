@@ -93,3 +93,22 @@ def verify_email_token(token):
         record_event(actor=user, action="identity.email_verified", target=user)
         logger.info("E-mail verificado para user_id=%s", user.pk)
     return user, already_verified
+
+
+def record_profile_view(*, viewer, profile_owner, community=None):
+    """Registra uma visita ao perfil, no máximo uma a cada 24h por visitante."""
+    from django.utils import timezone
+
+    from .models import ProfileView
+
+    if viewer.pk == profile_owner.pk:
+        return None
+    cutoff = timezone.now() - timezone.timedelta(hours=24)
+    exists = ProfileView.objects.filter(
+        viewer=viewer, profile_owner=profile_owner, created_at__gte=cutoff
+    ).exists()
+    if exists:
+        return None
+    return ProfileView.objects.create(
+        viewer=viewer, profile_owner=profile_owner, community=community
+    )

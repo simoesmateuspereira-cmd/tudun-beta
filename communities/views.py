@@ -10,7 +10,7 @@ from django.utils import timezone
 from audit.models import AuditEvent
 from audit.services import record_event
 from identity.ratelimit import rate_limit
-from identity.services import email_is_verified
+from identity.services import email_is_verified, record_profile_view
 
 from .forms import (
     CommentForm,
@@ -120,6 +120,12 @@ def event_detail(request, slug, event_slug):
     going = [r for r in rsvps if r.status == EventRSVP.Status.GOING]
     not_going = [r for r in rsvps if r.status == EventRSVP.Status.NOT_GOING]
     my_rsvp = next((r.status for r in rsvps if r.user_id == request.user.pk), None)
+    viewer_profile = getattr(request.user, "identity_profile", None)
+    can_see_guests = bool(
+        viewer_profile
+        and viewer_profile.is_premium
+        or membership.role in {Membership.Role.ADMIN, Membership.Role.MODERATOR}
+    )
     return render(
         request,
         "communities/event_detail.html",
@@ -133,6 +139,7 @@ def event_detail(request, slug, event_slug):
             "going_count": len(going),
             "not_going_count": len(not_going),
             "my_rsvp": my_rsvp,
+            "can_see_guests": can_see_guests,
         },
     )
 
@@ -546,12 +553,18 @@ def member_profile(request, slug, user_id):
         .select_related("author", "author__identity_profile")
         .prefetch_related("likes", "comments__author", "image", "video")[:20]
     )
+    viewer_membership = get_active_membership(request.user, community)
+    record_profile_view(
+        viewer=request.user,
+        profile_owner=membership.user,
+        community=community,
+    )
     return render(
         request,
         "communities/member_profile.html",
         {
             "community": community,
-            "membership": get_active_membership(request.user, community),
+            "membership": viewer_membership,
             "member": membership,
             "profile": getattr(membership.user, "identity_profile", None),
             "posts": posts,

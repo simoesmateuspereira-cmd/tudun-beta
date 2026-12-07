@@ -347,3 +347,6 @@ code, .secret-key, .ticket-code { font-family: "JetBrains Mono", ui-monospace, m
 @media (max-width: 860px) {
   .profile-layout { grid-template-columns: 1fr; }
 }
+
+/* Premium (tarifa paga estilo LinkedIn) */
+.premium-upsell { font-size: 1.05rem; }

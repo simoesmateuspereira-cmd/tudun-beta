@@ -68,3 +68,33 @@ class ProfileEditTestCase(TestCase):
     def test_profile_edit_requires_login(self):
         response = self.client.get(reverse("identity:profile_edit"))
         self.assertEqual(response.status_code, 302)
+
+
+class PremiumVisitsTestCase(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.owner = User.objects.create_user("dono-premium", "dono@example.invalid", "Senha-Ficticia-123")
+        self.visitor = User.objects.create_user("visitante-premium", "visitante@example.invalid", "Senha-Ficticia-123")
+        self.owner_profile = IdentityProfile.objects.create(user=self.owner, is_premium=True)
+
+    def _make_visit(self):
+        from identity.models import ProfileView
+        from django.utils import timezone
+
+        return ProfileView.objects.create(viewer=self.visitor, profile_owner=self.owner)
+
+    def test_premium_sees_visitors_list(self):
+        self._make_visit()
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("identity:profile_edit"))
+        self.assertContains(response, "visitante-premium")
+
+    def test_non_premium_sees_only_count(self):
+        self.owner_profile.is_premium = False
+        self.owner_profile.save()
+        self._make_visit()
+        self.client.force_login(self.owner)
+        response = self.client.get(reverse("identity:profile_edit"))
+        self.assertContains(response, "1 pessoa")
+        self.assertNotContains(response, "visitante-premium")
+        self.assertContains(response, "TUDUN Premium")

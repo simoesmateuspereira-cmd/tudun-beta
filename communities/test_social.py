@@ -90,7 +90,10 @@ class SocialTestCase(TestCase):
         )
         self.assertEqual(EventRSVP.objects.count(), 0)
 
-    def test_event_detail_lists_going_and_not_going(self):
+    def test_event_detail_lists_going_and_not_going_for_premium(self):
+        from identity.models import IdentityProfile
+
+        IdentityProfile.objects.create(user=self.member, is_premium=True)
         EventRSVP.objects.create(event=self.event, user=self.member, status=EventRSVP.Status.GOING)
         EventRSVP.objects.create(event=self.event, user=self.other, status=EventRSVP.Status.NOT_GOING)
         self.client.force_login(self.member)
@@ -103,6 +106,61 @@ class SocialTestCase(TestCase):
         self.assertContains(response, "Quem vai")
         self.assertContains(response, "Quem não vai")
         self.assertContains(response, "1 pessoa")
+
+    def test_event_detail_hides_guest_names_from_non_premium(self):
+        EventRSVP.objects.create(event=self.event, user=self.other, status=EventRSVP.Status.GOING)
+        self.client.force_login(self.member)
+        response = self.client.get(
+            reverse("communities:event_detail", kwargs={"slug": self.community.slug, "event_slug": self.event.slug})
+        )
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "outro-social")
+        self.assertContains(response, "1 pessoa")
+        self.assertContains(response, "TUDUN Premium")
+
+    def test_event_detail_shows_guest_names_to_moderator(self):
+        EventRSVP.objects.create(event=self.event, user=self.other, status=EventRSVP.Status.GOING)
+        moderator = get_user_model().objects.create_user(
+            "moder-social", "moder.social@example.invalid", "Senha-Ficticia-123"
+        )
+        Membership.objects.create(
+            community=self.community, user=moderator, role=Membership.Role.MODERATOR,
+            status=Membership.Status.ACTIVE, joined_at=timezone.now(),
+        )
+        self.client.force_login(moderator)
+        response = self.client.get(
+            reverse("communities:event_detail", kwargs={"slug": self.community.slug, "event_slug": self.event.slug})
+        )
+        self.assertContains(response, "outro-social")
+
+    def test_profile_view_is_recorded(self):
+        from identity.models import ProfileView
+
+        self.client.force_login(self.other)
+        self.client.get(
+            reverse("communities:member_profile", kwargs={"slug": self.community.slug, "user_id": self.member.pk})
+        )
+        visit = ProfileView.objects.get(profile_owner=self.member)
+        self.assertEqual(visit.viewer, self.other)
+        self.assertEqual(visit.community, self.community)
+
+    def test_profile_view_deduped_within_24h(self):
+        from identity.models import ProfileView
+
+        self.client.force_login(self.other)
+        url = reverse("communities:member_profile", kwargs={"slug": self.community.slug, "user_id": self.member.pk})
+        self.client.get(url)
+        self.client.get(url)
+        self.assertEqual(ProfileView.objects.count(), 1)
+
+    def test_own_profile_view_not_recorded(self):
+        from identity.models import ProfileView
+
+        self.client.force_login(self.member)
+        self.client.get(
+            reverse("communities:member_profile", kwargs={"slug": self.community.slug, "user_id": self.member.pk})
+        )
+        self.assertEqual(ProfileView.objects.count(), 0)
 
     def test_rsvp_rejected_for_cancelled_event(self):
         self.event.status = Event.Status.CANCELLED
