@@ -26,6 +26,7 @@
         {% if user.is_authenticated %}
           {% if user.is_superuser %}<a href="{% url 'communities:create' %}">Nova comunidade</a>{% endif %}
           <a href="{% url 'identity:profile_edit' %}">Meu perfil</a>
+          <a class="nav-premium" href="{% url 'identity:premium_plans' %}">Premium</a>
           <span class="user-name">{{ user.username }}</span>
           <form method="post" action="{% url 'identity:logout' %}">{% csrf_token %}<button class="link-button" type="submit">Sair</button></form>
         {% else %}

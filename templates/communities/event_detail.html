@@ -83,7 +83,7 @@
           {% endfor %}
         </ul>
       {% else %}
-        <p class="rsvp-empty">Assine o TUDUN Premium para ver quem vai.</p>
+        <p class="rsvp-empty">Assine o <a class="text-link" href="{% url 'identity:premium_plans' %}">TUDUN Premium</a> para ver quem vai.</p>
       {% endif %}
       <h3>Quem não vai</h3>
       <p class="rsvp-count">{{ not_going_count }} pessoa{{ not_going_count|pluralize }}</p>
@@ -103,7 +103,7 @@
           {% endfor %}
         </ul>
       {% else %}
-        <p class="rsvp-empty">Assine o TUDUN Premium para ver quem não vai.</p>
+        <p class="rsvp-empty">Assine o <a class="text-link" href="{% url 'identity:premium_plans' %}">TUDUN Premium</a> para ver quem não vai.</p>
       {% endif %}
       <form method="post" action="{% url 'communities:event_rsvp' community.slug event.slug %}" class="rsvp-actions">
         {% csrf_token %}

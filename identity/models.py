@@ -73,3 +73,29 @@ class ProfileView(models.Model):
 
     def __str__(self):
         return f"{self.viewer} viu o perfil de {self.profile_owner}"
+
+
+class PremiumOrder(models.Model):
+    """Pedido de assinatura TUDUN Premium. Integração com gateway entra no checkout."""
+
+    class Status(models.TextChoices):
+        PENDING = "pending", "Aguardando pagamento"
+        PAID = "paid", "Pago"
+        CANCELLED = "cancelled", "Cancelado"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="premium_orders")
+    amount = models.DecimalField("valor", max_digits=10, decimal_places=2)
+    status = models.CharField("situação", max_length=12, choices=Status.choices, default=Status.PENDING)
+    provider = models.CharField("provedor de pagamento", max_length=30, blank=True, default="")
+    provider_ref = models.CharField("referência externa", max_length=120, blank=True, default="")
+    paid_at = models.DateTimeField("pago em", null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "pedido de assinatura premium"
+        verbose_name_plural = "pedidos de assinatura premium"
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"Pedido Premium #{self.pk} de {self.user} ({self.get_status_display()})"

@@ -3,7 +3,7 @@ from django.core.files.uploadedfile import SimpleUploadedFile
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import IdentityProfile
+from .models import IdentityProfile, PremiumOrder
 
 PNG_BYTES = (
     b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01"
@@ -98,3 +98,77 @@ class PremiumVisitsTestCase(TestCase):
         self.assertContains(response, "1 pessoa")
         self.assertNotContains(response, "visitante-premium")
         self.assertContains(response, "TUDUN Premium")
+
+
+class PremiumPlanFlowTestCase(TestCase):
+    def setUp(self):
+        User = get_user_model()
+        self.user = User.objects.create_user("assinante", "assinante@example.invalid", "Senha-Ficticia-123")
+        self.staff = User.objects.create_user("staff-premium", "staff@example.invalid", "Senha-Ficticia-123", is_staff=True)
+        self.other = User.objects.create_user("outro-user", "outro@example.invalid", "Senha-Ficticia-123")
+        IdentityProfile.objects.create(user=self.user)
+
+    def test_plans_page_shows_price_and_subscribe_button(self):
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("identity:premium_plans"))
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "19,90")
+        self.assertContains(response, "Assinar Premium")
+
+    def test_subscribe_creates_pending_order(self):
+        self.client.force_login(self.user)
+        response = self.client.post(reverse("identity:premium_subscribe"))
+        self.assertEqual(response.status_code, 302)
+        order = PremiumOrder.objects.get(user=self.user)
+        self.assertEqual(order.status, PremiumOrder.Status.PENDING)
+        self.assertEqual(str(order.amount), "19.90")
+
+    def test_subscribe_is_idempotent(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("identity:premium_subscribe"))
+        first = PremiumOrder.objects.get(user=self.user)
+        response = self.client.post(reverse("identity:premium_subscribe"))
+        self.assertEqual(PremiumOrder.objects.count(), 1)
+        self.assertEqual(response.url, reverse("identity:premium_checkout", kwargs={"order_id": first.pk}))
+
+    def test_checkout_hidden_from_other_users(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("identity:premium_subscribe"))
+        order = PremiumOrder.objects.get()
+        self.client.force_login(self.other)
+        response = self.client.get(reverse("identity:premium_checkout", kwargs={"order_id": order.pk}))
+        self.assertEqual(response.status_code, 403)
+
+    def test_staff_simulated_payment_activates_premium(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("identity:premium_subscribe"))
+        order = PremiumOrder.objects.get()
+        self.client.force_login(self.staff)
+        response = self.client.post(
+            reverse("identity:premium_checkout", kwargs={"order_id": order.pk}),
+            {"simulate": "1"},
+        )
+        self.assertEqual(response.status_code, 302)
+        order.refresh_from_db()
+        self.assertEqual(order.status, PremiumOrder.Status.PAID)
+        self.assertIsNotNone(order.paid_at)
+        self.user.identity_profile.refresh_from_db()
+        self.assertTrue(self.user.identity_profile.is_premium)
+
+    def test_regular_user_cannot_simulate_payment(self):
+        self.client.force_login(self.user)
+        self.client.post(reverse("identity:premium_subscribe"))
+        order = PremiumOrder.objects.get()
+        self.client.post(
+            reverse("identity:premium_checkout", kwargs={"order_id": order.pk}),
+            {"simulate": "1"},
+        )
+        order.refresh_from_db()
+        self.assertEqual(order.status, PremiumOrder.Status.PENDING)
+
+    def test_plans_page_shows_active_premium(self):
+        self.user.identity_profile.is_premium = True
+        self.user.identity_profile.save()
+        self.client.force_login(self.user)
+        response = self.client.get(reverse("identity:premium_plans"))
+        self.assertContains(response, "Você já é Premium")

@@ -9,6 +9,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.views import LoginView, LogoutView
 from django.core import signing
+from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -25,8 +26,16 @@ from communities.services import FlowError, accept_invitation, get_invitation_by
 from .forms import ProfileForm, SignUpForm, TokenForm
 from .middleware import user_requires_mfa
 from .ratelimit import rate_limit
-from .models import ProfileView
-from .services import email_is_verified, profile_for, send_verification_email, verify_email_token
+from .models import PremiumOrder, ProfileView
+from .services import (
+    email_is_verified,
+    mark_premium_order_paid,
+    premium_price,
+    profile_for,
+    send_verification_email,
+    subscribe_premium,
+    verify_email_token,
+)
 
 
 logger = logging.getLogger("identity.security")
@@ -279,3 +288,39 @@ def mfa_reissue_recovery(request):
     request.session["mfa_recovery_codes"] = _new_recovery_codes(request.user)
     messages.warning(request, "Os códigos anteriores foram invalidados.")
     return redirect("identity:mfa_recovery")
+
+
+@login_required
+def premium_plans(request):
+    profile = _profile_for(request.user)
+    pending_order = PremiumOrder.objects.filter(user=request.user, status=PremiumOrder.Status.PENDING).first()
+    return render(
+        request,
+        "identity/premium_plans.html",
+        {
+            "price": premium_price(),
+            "profile": profile,
+            "pending_order": pending_order,
+        },
+    )
+
+
+@login_required
+@rate_limit(rate="10/m", key="user_or_ip")
+def premium_subscribe(request):
+    if request.method != "POST":
+        return redirect("identity:premium_plans")
+    order = subscribe_premium(user=request.user)
+    return redirect("identity:premium_checkout", order_id=order.pk)
+
+
+@login_required
+def premium_checkout(request, order_id):
+    order = get_object_or_404(PremiumOrder, pk=order_id)
+    if order.user_id != request.user.pk and not request.user.is_staff:
+        raise PermissionDenied
+    if request.method == "POST" and request.POST.get("simulate") == "1" and request.user.is_staff:
+        mark_premium_order_paid(order=order, provider="simulacao")
+        messages.success(request, f"Pedido #{order.pk} marcado como pago. Premium ativado para {order.user.username}.")
+        return redirect("identity:premium_checkout", order_id=order.pk)
+    return render(request, "identity/premium_checkout.html", {"order": order})

@@ -228,3 +228,6 @@ if LOG_TO_FILE:
     LOGGING["root"]["handlers"].append("application_file")
     for logger in LOGGING["loggers"].values():
         logger["handlers"].append("application_file")
+
+# TUDUN Premium — valor da assinatura mensal exibido na página de planos.
+PREMIUM_PRICE = "19.90"

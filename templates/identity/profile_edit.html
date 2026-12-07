@@ -44,6 +44,7 @@
         <strong>{{ visits_count }} pessoa{{ visits_count|pluralize }}</strong> viu seu perfil nos últimos 30 dias.
       </p>
       <p class="muted">Assine o <strong>TUDUN Premium</strong> para descobrir quem são — igual ao LinkedIn Premium.</p>
+      <p><a class="button button-small" href="{% url 'identity:premium_plans' %}">Ver planos Premium</a></p>
     {% endif %}
   </div>
 </div>

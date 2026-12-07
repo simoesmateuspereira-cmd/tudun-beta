@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}TUDUN Premium{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <span class="eyebrow">ASSINATURA</span>
+    <h1>TUDUN Premium</h1>
+    <p>Veja quem visitou seu perfil e descubra quem vai a cada evento — como no LinkedIn Premium.</p>
+  </div>
+</section>
+<div class="plan-grid">
+  <div class="plan-card">
+    <h3>Gratuito</h3>
+    <span class="plan-price">R$ 0<small>/mês</small></span>
+    <ul class="benefit-list">
+      <li>Participar de comunidades por convite</li>
+      <li>Publicar fotos e vídeos no mural</li>
+      <li>Confirmar presença nos eventos</li>
+      <li>Ver quantas pessoas vão (sem nomes)</li>
+    </ul>
+    {% if profile.is_premium %}
+      <a class="button button-secondary button-full" href="{% url 'identity:profile_edit' %}">Plano atual</a>
+    {% else %}
+      <span class="button button-secondary button-full" aria-disabled="true">Plano atual</span>
+    {% endif %}
+  </div>
+  <div class="plan-card plan-card-featured">
+    <span class="plan-badge">Recomendado</span>
+    <h3>Premium</h3>
+    <span class="plan-price">R$ {{ price|floatformat:2 }}<small>/mês</small></span>
+    <ul class="benefit-list">
+      <li><strong>Quem viu seu perfil</strong> — lista completa dos visitantes</li>
+      <li><strong>Quem vai ao evento</strong> — nomes de todos os confirmados</li>
+      <li><strong>Quem não vai</strong> — respostas negativas visíveis</li>
+      <li>Tudo do plano Gratuito</li>
+    </ul>
+    {% if profile.is_premium %}
+      <span class="button button-full">Você já é Premium ✓</span>
+    {% elif pending_order %}
+      <a class="button button-full" href="{% url 'identity:premium_checkout' pending_order.pk %}">Continuar pagamento do pedido #{{ pending_order.pk }}</a>
+    {% else %}
+      <form method="post" action="{% url 'identity:premium_subscribe' %}">
+        {% csrf_token %}
+        <button class="button button-full" type="submit">Assinar Premium</button>
+      </form>
+    {% endif %}
+  </div>
+  <div class="plan-card">
+    <h3>Para organizadores</h3>
+    <p class="muted">Admins e moderadores de comunidade já enxergam as listas de presença dos seus eventos, sem assinatura.</p>
+    <ul class="benefit-list">
+      <li>Lista de presença completa nos seus eventos</li>
+      <li>Gestão de membros, convites e avisos</li>
+    </ul>
+  </div>
+</div>
+{% endblock %}

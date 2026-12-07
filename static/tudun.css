@@ -350,3 +350,7 @@ code, .secret-key, .ticket-code { font-family: "JetBrains Mono", ui-monospace, m
 
 /* Premium (tarifa paga estilo LinkedIn) */
 .premium-upsell { font-size: 1.05rem; }
+
+/* Link Premium no menu */
+.nav-premium { color: var(--lime) !important; font-weight: 800; }
+.nav-premium:hover { color: var(--green-bright) !important; }

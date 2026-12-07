@@ -112,3 +112,39 @@ def record_profile_view(*, viewer, profile_owner, community=None):
     return ProfileView.objects.create(
         viewer=viewer, profile_owner=profile_owner, community=community
     )
+
+
+def premium_price():
+    from decimal import Decimal
+    from django.conf import settings
+
+    return Decimal(getattr(settings, "PREMIUM_PRICE", "19.90"))
+
+
+def subscribe_premium(*, user):
+    """Cria (ou reutiliza) o pedido de assinatura pendente do usuário."""
+    from .models import PremiumOrder
+
+    pending = PremiumOrder.objects.filter(user=user, status=PremiumOrder.Status.PENDING).first()
+    if pending:
+        return pending
+    return PremiumOrder.objects.create(user=user, amount=premium_price())
+
+
+def mark_premium_order_paid(*, order, provider="", provider_ref=""):
+    """Marca o pedido como pago e ativa o Premium no perfil do usuário."""
+    from django.utils import timezone
+
+    from .models import IdentityProfile
+
+    order.status = order.Status.PAID
+    order.provider = provider or order.provider or "manual"
+    order.provider_ref = provider_ref or order.provider_ref
+    order.paid_at = timezone.now()
+    order.save()
+    profile = getattr(order.user, "identity_profile", None)
+    if profile is None:
+        profile = IdentityProfile.objects.create(user=order.user)
+    profile.is_premium = True
+    profile.save()
+    return order

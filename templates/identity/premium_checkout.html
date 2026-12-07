@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Pagamento · TUDUN Premium{% endblock %}
+{% block content %}
+<section class="page-heading">
+  <div>
+    <span class="eyebrow">CHECKOUT</span>
+    <h1>Pedido #{{ order.pk }}</h1>
+    <p>Assinatura TUDUN Premium · R$ {{ order.amount|floatformat:2 }}/mês</p>
+  </div>
+</section>
+<div class="narrow">
+  <div class="card">
+    <dl class="profile-facts">
+      <div>
+        <dt>Situação</dt>
+        <dd><span class="status{% if order.status == 'paid' %} status-aprovado{% endif %}">{{ order.get_status_display }}</span></dd>
+      </div>
+      <div>
+        <dt>Valor</dt>
+        <dd>R$ {{ order.amount|floatformat:2 }}/mês</dd>
+      </div>
+      <div>
+        <dt>Criado em</dt>
+        <dd>{{ order.created_at|date:'d/m/Y à\s H:i' }}</dd>
+      </div>
+      {% if order.paid_at %}
+        <div>
+          <dt>Pago em</dt>
+          <dd>{{ order.paid_at|date:'d/m/Y à\s H:i' }}</dd>
+        </div>
+      {% endif %}
+    </dl>
+    {% if order.status == 'paid' %}
+      <div class="message">Premium ativo! As listas de quem viu seu perfil e de presença dos eventos já estão liberadas.</div>
+      <p><a class="button" href="{% url 'identity:profile_edit' %}">Ir para Meu perfil</a></p>
+    {% else %}
+      <div class="environment-notice">
+        Área do pagamento — aqui entrará o gateway (Pix, cartão ou boleto). Enquanto a integração não é conectada,
+        o pagamento é confirmado manualmente pela equipe TUDUN.
+      </div>
+      {% if user.is_staff %}
+        <form method="post" class="form-actions" style="margin-top: 16px;">
+          {% csrf_token %}
+          <input type="hidden" name="simulate" value="1">
+          <button class="button button-small" type="submit">Simular pagamento aprovado (homologação)</button>
+        </form>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
