@@ -30,19 +30,53 @@
         </div>
       {% endif %}
     </dl>
+
     {% if order.status == 'paid' %}
-      <div class="message">Premium ativo! As listas de quem viu seu perfil e de presença dos eventos já estão liberadas.</div>
+      <div class="message">Pagamento confirmado! Seu Premium está ativo — quem viu seu perfil e as listas de presença já estão liberadas.</div>
       <p><a class="button" href="{% url 'identity:profile_edit' %}">Ir para Meu perfil</a></p>
+
+    {% elif gateway_configured %}
+      {% if pix_error %}
+        <div class="message error">{{ pix_error }}</div>
+      {% endif %}
+      {% if pix %}
+        <div class="pix-box">
+          <h2>Pague com Pix</h2>
+          <p class="muted">Abra o app do seu banco, aponte a câmera para o QR ou cole o código abaixo.</p>
+          {% if pix.qr_base64 %}
+            <img class="pix-qr" src="data:image/png;base64,{{ pix.qr_base64 }}" alt="QR Code Pix">
+          {% endif %}
+          <div class="pix-code">
+            <label for="pix-copia-cola">Pix copia e cola</label>
+            <textarea id="pix-copia-cola" rows="3" readonly>{{ pix.qr_code }}</textarea>
+            <button class="button button-secondary button-small" type="button" onclick="navigator.clipboard.writeText(document.getElementById('pix-copia-cola').value).then(()=>this.textContent='Copiado!')">Copiar código</button>
+          </div>
+          <form method="post" class="form-actions">
+            {% csrf_token %}
+            <input type="hidden" name="check" value="1">
+            <button class="button" type="submit">Já paguei — verificar</button>
+          </form>
+          <p class="help">O pagamento também é confirmado automaticamente pelo Mercado Pago (pode levar alguns segundos).</p>
+        </div>
+      {% endif %}
+      {% if user.is_staff %}
+        <form method="post" class="form-actions" style="margin-top: 16px;">
+          {% csrf_token %}
+          <input type="hidden" name="simulate" value="1">
+          <button class="button button-secondary button-small" type="submit">Simular pagamento aprovado (staff)</button>
+        </form>
+      {% endif %}
+
     {% else %}
       <div class="environment-notice">
-        Área do pagamento — aqui entrará o gateway (Pix, cartão ou boleto). Enquanto a integração não é conectada,
-        o pagamento é confirmado manualmente pela equipe TUDUN.
+        Integração com o Mercado Pago ainda não configurada (falta a credencial
+        <code>MP_ACCESS_TOKEN</code>). Enquanto isso, o pagamento é confirmado manualmente pela equipe TUDUN.
       </div>
       {% if user.is_staff %}
         <form method="post" class="form-actions" style="margin-top: 16px;">
           {% csrf_token %}
           <input type="hidden" name="simulate" value="1">
-          <button class="button button-small" type="submit">Simular pagamento aprovado (homologação)</button>
+          <button class="button button-small" type="submit">Simular pagamento aprovado (staff)</button>
         </form>
       {% endif %}
     {% endif %}

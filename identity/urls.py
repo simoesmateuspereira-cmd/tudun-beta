@@ -17,6 +17,7 @@ urlpatterns = [
     path("premium/", views.premium_plans, name="premium_plans"),
     path("premium/assinar/", views.premium_subscribe, name="premium_subscribe"),
     path("premium/pedido/<int:order_id>/", views.premium_checkout, name="premium_checkout"),
+    path("premium/webhook/", views.premium_webhook, name="premium_webhook"),
     path("avatar/<int:user_id>/", views.avatar, name="avatar"),
     path("mfa/", views.mfa_gate, name="mfa"),
     path("mfa/recuperacao/", views.mfa_recovery, name="mfa_recovery"),

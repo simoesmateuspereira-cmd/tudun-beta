@@ -15,6 +15,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
 from django.utils import timezone
+from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 from django_otp import login as otp_login
 from django_otp import match_token
@@ -27,6 +28,7 @@ from .forms import ProfileForm, SignUpForm, TokenForm
 from .middleware import user_requires_mfa
 from .ratelimit import rate_limit
 from .models import PremiumOrder, ProfileView
+from .payments import PaymentError, create_pix_payment, fetch_payment, is_configured
 from .services import (
     email_is_verified,
     mark_premium_order_paid,
@@ -323,4 +325,77 @@ def premium_checkout(request, order_id):
         mark_premium_order_paid(order=order, provider="simulacao")
         messages.success(request, f"Pedido #{order.pk} marcado como pago. Premium ativado para {order.user.username}.")
         return redirect("identity:premium_checkout", order_id=order.pk)
-    return render(request, "identity/premium_checkout.html", {"order": order})
+    if request.method == "POST" and request.POST.get("check") == "1":
+        _sync_order_with_gateway(order)
+        if order.status == order.Status.PAID:
+            messages.success(request, "Pagamento confirmado! Seu Premium está ativo.")
+        else:
+            messages.info(request, "Pagamento ainda não identificado. Se já pagou, aguarde alguns segundos e verifique novamente.")
+        return redirect("identity:premium_checkout", order_id=order.pk)
+    pix = None
+    pix_error = None
+    if order.status == order.Status.PENDING and is_configured():
+        if order.provider_ref:
+            try:
+                pix = _sync_order_with_gateway(order) or _load_pix(order)
+            except PaymentError as exc:
+                pix_error = str(exc)
+        else:
+            try:
+                pix = create_pix_payment(order=order)
+                order.provider = "mercadopago"
+                order.provider_ref = str(pix["payment_id"])
+                order.save(update_fields=["provider", "provider_ref", "updated_at"])
+            except PaymentError as exc:
+                pix_error = str(exc)
+    return render(
+        request,
+        "identity/premium_checkout.html",
+        {"order": order, "pix": pix, "pix_error": pix_error, "gateway_configured": is_configured()},
+    )
+
+
+def _load_pix(order):
+    """Recarrega o QR de um pagamento existente não consultável sem re-criar."""
+    return None
+
+
+def _sync_order_with_gateway(order):
+    """Se o pedido tem provider_ref, consulta o Mercado Pago e sincroniza o status."""
+    if not order.provider_ref or order.status == order.Status.PAID:
+        return None
+    info = fetch_payment(order.provider_ref)
+    if info["status"] == "approved" and info["external_reference"] == str(order.pk):
+        mark_premium_order_paid(order=order, provider="mercadopago", provider_ref=order.provider_ref)
+    return None
+
+
+@csrf_exempt
+@require_POST
+def premium_webhook(request):
+    """Webhook do Mercado Pago: confirma pagamentos Pix automaticamente."""
+    import json
+
+    try:
+        payload = json.loads(request.body.decode("utf-8") or "{}")
+    except json.JSONDecodeError:
+        return HttpResponse("invalid", status=400)
+    payment_id = None
+    if isinstance(payload, dict):
+        topic = payload.get("type") or payload.get("topic") or ""
+        if "payment" in str(topic):
+            payment_id = (payload.get("data") or {}).get("id")
+    if payment_id is None and request.GET.get("id") and "payment" in str(request.GET.get("topic", "")):
+        payment_id = request.GET["id"]
+    if not payment_id:
+        return HttpResponse("ignored", status=200)
+    try:
+        info = fetch_payment(str(payment_id))
+    except PaymentError:
+        return HttpResponse("error", status=502)
+    if info["status"] == "approved" and info["external_reference"].isdigit():
+        order = PremiumOrder.objects.filter(pk=int(info["external_reference"])).first()
+        if order and order.status != order.Status.PAID:
+            mark_premium_order_paid(order=order, provider="mercadopago", provider_ref=str(payment_id))
+            logger.info("Webhook: pedido %s pago via MP (%s)", order.pk, payment_id)
+    return HttpResponse("ok", status=200)

@@ -21,3 +21,4 @@ typing_extensions==4.16.0
 tzdata==2026.6
 waitress==3.0.2
 whitenoise==6.12.0
+mercadopago==3.7.0

@@ -354,3 +354,12 @@ code, .secret-key, .ticket-code { font-family: "JetBrains Mono", ui-monospace, m
 /* Link Premium no menu */
 .nav-premium { color: var(--lime) !important; font-weight: 800; }
 .nav-premium:hover { color: var(--green-bright) !important; }
+
+/* Checkout Pix */
+.pix-box { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 20px; }
+.pix-box h2 { margin: 0 0 6px; }
+.pix-qr { display: block; width: min(240px, 100%); margin: 16px auto; border-radius: 12px; background: #fff; padding: 10px; }
+.pix-code { margin: 14px 0; }
+.pix-code label { display: block; font-size: .78rem; font-weight: 700; margin-bottom: 6px; color: var(--muted); }
+.pix-code textarea { width: 100%; border: 1px solid var(--line); border-radius: 8px; background: var(--code-bg); color: var(--ink); padding: 10px; font-family: "JetBrains Mono", ui-monospace, monospace; font-size: .75rem; word-break: break-all; resize: none; }
+.pix-code .button { margin-top: 8px; }
